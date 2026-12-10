@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Plane } from "@react-three/drei";
 import { useTheme } from "next-themes";
@@ -114,17 +114,20 @@ function BackgroundShader({
   const driftOffsetRef = useRef(new THREE.Vector2(0, 0));
   const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
 
-  const uniforms = useRef({
+  const [uniforms] = useState(() => ({
     iTime: { value: 0 },
     iResolution: {
       value: new THREE.Vector2(dimensions.width, dimensions.height),
     },
     isDark: { value: isDark ? 1.0 : 0.0 },
     iDrift: { value: new THREE.Vector2(0, 0) },
-  });
+  }));
 
   useEffect(() => {
-    uniforms.current.isDark.value = isDark ? 1.0 : 0.0;
+    const material = materialRef.current;
+    if (material) {
+      material.uniforms.isDark.value = isDark ? 1.0 : 0.0;
+    }
   }, [isDark]);
 
   useEffect(() => {
@@ -132,7 +135,7 @@ function BackgroundShader({
       const width = window.innerWidth;
       const height = window.innerHeight;
       setDimensions({ width, height });
-      uniforms.current.iResolution.value.set(width, height);
+      materialRef.current?.uniforms.iResolution.value.set(width, height);
     };
 
     if (typeof window !== "undefined") {
@@ -143,18 +146,17 @@ function BackgroundShader({
   }, []);
 
   useFrame((state, frameDelta) => {
-    const mesh = meshRef.current;
-    if (mesh) {
-      uniforms.current.iTime.value = state.clock.elapsedTime;
-      const dt = Math.min(Math.max(frameDelta, 0.001), 0.033);
-      const response = 5.0;
-      const friction = 1.4;
-      const lerpFactor = 1 - Math.exp(-dt * response);
-      driftVelocityRef.current.lerp(targetVelocityRef.current, lerpFactor);
-      driftVelocityRef.current.multiplyScalar(Math.exp(-dt * friction));
-      driftOffsetRef.current.addScaledVector(driftVelocityRef.current, dt);
-      uniforms.current.iDrift.value.copy(driftOffsetRef.current);
-    }
+    const material = materialRef.current;
+    if (!material) return;
+    material.uniforms.iTime.value = state.clock.elapsedTime;
+    const dt = Math.min(Math.max(frameDelta, 0.001), 0.033);
+    const response = 5.0;
+    const friction = 1.4;
+    const lerpFactor = 1 - Math.exp(-dt * response);
+    driftVelocityRef.current.lerp(targetVelocityRef.current, lerpFactor);
+    driftVelocityRef.current.multiplyScalar(Math.exp(-dt * friction));
+    driftOffsetRef.current.addScaledVector(driftVelocityRef.current, dt);
+    material.uniforms.iDrift.value.copy(driftOffsetRef.current);
   });
 
   useEffect(() => {
@@ -242,7 +244,7 @@ function BackgroundShader({
             memoryManager.track(material);
           }
         }}
-        uniforms={uniforms.current}
+        uniforms={uniforms}
         vertexShader={vertexShader}
         fragmentShader={fragmentShader}
         transparent={false}
@@ -252,16 +254,22 @@ function BackgroundShader({
   );
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 export default function BackgroundEffect() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
   const [viewportHeight, setViewportHeight] = useState(0);
   const { resolvedTheme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { isMobile } = useMobileDetection();
 
   useEffect(() => {
-    setMounted(true);
-
     const updateViewportHeight = () => {
       // Get the actual visible height on iOS Safari
       const vh = window.innerHeight;

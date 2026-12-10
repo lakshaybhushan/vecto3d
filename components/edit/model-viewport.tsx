@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,8 +84,18 @@ export function ModelViewport({
     );
   };
 
+  const [tooltipContainer, setTooltipContainer] =
+    useState<HTMLDivElement | null>(null);
+  const setContainerNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      containerRef.current = node;
+      setTooltipContainer(node);
+    },
+    [containerRef],
+  );
+
   return (
-    <div className="relative grow" ref={containerRef}>
+    <div className="relative grow" ref={setContainerNode}>
       {render()}
       {isFullscreen && isFullscreenSupported && !isIOS && (
         <div className="pointer-events-none absolute inset-0">
@@ -106,7 +117,7 @@ export function ModelViewport({
                 align="center"
                 sideOffset={10}
                 className="z-[99999] px-4 text-sm"
-                container={containerRef.current || undefined}>
+                container={tooltipContainer ?? undefined}>
                 Exit fullscreen
               </TooltipContent>
             </Tooltip>
