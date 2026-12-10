@@ -82,7 +82,7 @@
           this.colorDepth = null;
           this.colorTab = null;
           this.neuQuant = null;
-          this.usedEntry = new Array();
+          this.usedEntry = [];
           this.palSize = 7;
           this.dispose = -1;
           this.firstFrame = true;

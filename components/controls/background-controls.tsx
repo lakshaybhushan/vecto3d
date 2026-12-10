@@ -10,7 +10,7 @@ import { useTheme } from "next-themes";
 import { Input } from "@/components/ui/input";
 import { PopoverPicker } from "../ui/color-picker";
 import { Switch } from "@/components/ui/switch";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export function BackgroundControls() {
   const backgroundColor = useEditorStore((state) => state.backgroundColor);
@@ -27,32 +27,26 @@ export function BackgroundControls() {
 
   const { theme } = useTheme();
 
-  const [isTransparent, setIsTransparent] = useState(() => {
-    return (
-      (backgroundColor.length === 9 && backgroundColor.endsWith("00")) ||
-      backgroundColor === "transparent"
-    );
-  });
+  const isTransparent =
+    (backgroundColor.length === 9 && backgroundColor.endsWith("00")) ||
+    backgroundColor === "transparent";
   const [lastOpaqueColor, setLastOpaqueColor] = useState(() =>
-    isTransparent
+    (backgroundColor.length === 9 && backgroundColor.endsWith("00")) ||
+    backgroundColor === "transparent"
       ? theme === "dark"
         ? DARK_MODE_COLOR
         : LIGHT_MODE_COLOR
       : backgroundColor,
   );
-
-  useEffect(() => {
-    const isTransparentNow =
-      (backgroundColor.length === 9 && backgroundColor.endsWith("00")) ||
-      backgroundColor === "transparent";
-    setIsTransparent(isTransparentNow);
-    if (!isTransparentNow) {
+  const [trackedBackground, setTrackedBackground] = useState(backgroundColor);
+  if (backgroundColor !== trackedBackground) {
+    setTrackedBackground(backgroundColor);
+    if (!isTransparent) {
       setLastOpaqueColor(backgroundColor);
     }
-  }, [backgroundColor]);
+  }
 
   const handleTransparencyToggle = (checked: boolean) => {
-    setIsTransparent(checked);
     setUserSelectedBackground(true);
     setSolidColorPreset("custom");
 
@@ -75,7 +69,6 @@ export function BackgroundControls() {
     setBackgroundColor(color);
     const isColorTransparent =
       (color.length === 9 && color.endsWith("00")) || color === "transparent";
-    setIsTransparent(isColorTransparent);
     if (!isColorTransparent) {
       setLastOpaqueColor(color);
     }

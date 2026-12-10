@@ -211,7 +211,7 @@ export function ExportButtons({
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   onClick={() => handleVideoExport("mp4", videoDuration[0])}
-                  disabled={!canvasRef?.current || !autoRotate}
+                  disabled={!canvasRef || !autoRotate}
                   className={`flex w-full items-center gap-2 ${monoStyle}`}>
                   <Video className="h-4 w-4" />
                   MP4
@@ -220,7 +220,7 @@ export function ExportButtons({
                   onClick={() =>
                     handleVideoExport("gif", Math.min(videoDuration[0], 10))
                   }
-                  disabled={!canvasRef?.current || !autoRotate}
+                  disabled={!canvasRef || !autoRotate}
                   variant="outline"
                   className={`flex w-full items-center gap-2 ${monoStyle}`}>
                   <FileImage className="h-4 w-4" />
